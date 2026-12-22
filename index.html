@@ -1,0 +1,19 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Thumbnail Text Checker — will your thumbnail text survive small size?</title>
+<meta name="description" content="Free tool for YouTube and Instagram creators: preview your thumbnail at real feed sizes and check if the text is still readable.">
+<style>body{font-family:system-ui,sans-serif;background:#0f1115;color:#f2f2f2;margin:0;padding:24px}main{max-width:760px;margin:auto}input,button{font-size:16px;padding:10px;border-radius:8px;border:1px solid #333}input{width:100%;background:#1a1d24;color:#fff}button{background:#2563eb;color:#fff;border:0;cursor:pointer;margin-top:10px}.sizes{display:flex;gap:20px;flex-wrap:wrap;margin-top:24px}.card{background:#1a1d24;padding:14px;border-radius:12px}.thumb{background:linear-gradient(135deg,#1d4ed8,#0ea5e9);display:flex;align-items:center;justify-content:center;text-align:center;font-weight:800;border-radius:8px;padding:6px;box-sizing:border-box}.verdict{margin-top:20px;font-size:18px}</style></head>
+<body><main><h1>Thumbnail Text Checker</h1>
+<p>Most viewers see your thumbnail tiny in a feed. Type your thumbnail text and see it at real sizes — if you cannot read it here, they cannot either.</p>
+<input id="t" value="YE SETTING BAND KARO!" maxlength="60">
+<button onclick="check()">Check readability</button>
+<div class="sizes" id="out"></div><p class="verdict" id="v"></p>
+<script>
+const sizes=[[320,180,'Desktop feed'],[168,94,'Mobile feed'],[120,68,'Sidebar / suggested'],[64,36,'Tiny — worst case']];
+function check(){const text=document.getElementById('t').value.trim()||'YOUR TEXT';
+document.getElementById('out').innerHTML=sizes.map(([w,h,label])=>{
+const fs=Math.max(6,Math.min(h*0.34,(w*1.7)/Math.max(text.length,1)));
+return `<div class="card"><div class="thumb" style="width:${w}px;height:${h}px;font-size:${fs}px">${text}</div><p>${label} · ${w}×${h}</p></div>`}).join('');
+const words=text.split(/\s+/).length;
+document.getElementById('v').textContent=words<=4?'✅ Good: '+words+' words. Short text survives small sizes.':'⚠️ '+words+' words is a lot. Aim for 2–4 big words — the title can carry the rest.';}
+check();
+</script></main></body></html>
