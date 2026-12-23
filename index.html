@@ -1,12 +1,201 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Thumbnail Text Checker — will your thumbnail text survive small size?</title>
 <meta name="description" content="Free tool for YouTube and Instagram creators: preview your thumbnail at real feed sizes and check if the text is still readable.">
-<style>body{font-family:system-ui,sans-serif;background:#0f1115;color:#f2f2f2;margin:0;padding:24px}main{max-width:760px;margin:auto}input,button{font-size:16px;padding:10px;border-radius:8px;border:1px solid #333}input{width:100%;background:#1a1d24;color:#fff}button{background:#2563eb;color:#fff;border:0;cursor:pointer;margin-top:10px}.sizes{display:flex;gap:20px;flex-wrap:wrap;margin-top:24px}.card{background:#1a1d24;padding:14px;border-radius:12px}.thumb{background:linear-gradient(135deg,#1d4ed8,#0ea5e9);display:flex;align-items:center;justify-content:center;text-align:center;font-weight:800;border-radius:8px;padding:6px;box-sizing:border-box}.verdict{margin-top:20px;font-size:18px}</style></head>
-<body><main><h1>Thumbnail Text Checker</h1>
-<p>Most viewers see your thumbnail tiny in a feed. Type your thumbnail text and see it at real sizes — if you cannot read it here, they cannot either.</p>
-<input id="t" value="YE SETTING BAND KARO!" maxlength="60">
-<button onclick="check()">Check readability</button>
-<div class="sizes" id="out"></div><p class="verdict" id="v"></p>
+<meta name="theme-color" content="#05070d">
+<meta property="og:title" content="Thumbnail Text Checker">
+<meta property="og:description" content="Preview your thumbnail text at real feed sizes — down to 64×36 — before you publish.">
+<meta property="og:type" content="website">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%2322d3ee'/%3E%3Cstop offset='1' stop-color='%233b82f6'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='14' fill='%2305070d'/%3E%3Crect x='8' y='14' width='48' height='36' rx='7' fill='url(%23g)'/%3E%3C/svg%3E">
+<style>
+:root{
+  --bg:#05070d; --ink:#f4f7ff; --muted:#a7b3c9; --faint:#7c8aa5;
+  --accent:#22d3ee; --accent-2:#3b82f6; --accent-3:#818cf8;
+  --glass:rgba(255,255,255,.045); --glass-2:rgba(255,255,255,.07);
+  --line:rgba(255,255,255,.10); --radius:20px;
+  --shadow:0 24px 60px rgba(0,0,0,.55),0 4px 16px rgba(0,0,0,.4);
+  --ease:cubic-bezier(.22,1,.36,1);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0; min-height:100vh; color:var(--ink); background:var(--bg);
+  font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  -webkit-font-smoothing:antialiased; text-rendering:optimizeLegibility;
+  line-height:1.6; overflow-x:hidden;
+}
+/* Aurora mesh + grid */
+body::before,body::after{content:""; position:fixed; inset:0; pointer-events:none; z-index:0}
+body::before{
+  background:
+    radial-gradient(52rem 34rem at 12% -8%, rgba(34,211,238,.20), transparent 62%),
+    radial-gradient(46rem 32rem at 88% 4%, rgba(59,130,246,.22), transparent 62%),
+    radial-gradient(40rem 30rem at 50% 112%, rgba(129,140,248,.16), transparent 64%),
+    linear-gradient(180deg,#070b16 0%,var(--bg) 46%,#04060b 100%);
+}
+body::after{
+  background-image:linear-gradient(rgba(255,255,255,.035) 1px,transparent 1px),
+                   linear-gradient(90deg,rgba(255,255,255,.035) 1px,transparent 1px);
+  background-size:44px 44px;
+  -webkit-mask-image:radial-gradient(70rem 42rem at 50% 0%,#000 30%,transparent 78%);
+          mask-image:radial-gradient(70rem 42rem at 50% 0%,#000 30%,transparent 78%);
+}
+::selection{background:rgba(34,211,238,.35); color:#fff}
+.wrap{position:relative; z-index:1; max-width:920px; margin:0 auto; padding:28px 20px 56px}
+
+/* Brand row */
+.brand{display:flex; align-items:center; justify-content:space-between; gap:16px; margin-bottom:56px}
+.brand a{display:inline-flex; align-items:center; gap:10px; color:var(--ink); text-decoration:none; font-weight:700; letter-spacing:-.01em}
+.mark{width:34px; height:34px; border-radius:10px; display:grid; place-items:center; flex:none;
+  background:linear-gradient(135deg,var(--accent),var(--accent-2));
+  box-shadow:0 8px 24px rgba(34,211,238,.35), inset 0 1px 0 rgba(255,255,255,.45)}
+.brand small{display:block; font-weight:500; color:var(--faint); font-size:12px; letter-spacing:.02em}
+.pill{display:inline-flex; align-items:center; gap:8px; padding:7px 13px; border-radius:999px;
+  font-size:12.5px; font-weight:600; letter-spacing:.04em; color:#c9f6ff;
+  background:var(--glass); border:1px solid var(--line);
+  backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px)}
+.pill i{width:7px; height:7px; border-radius:50%; background:var(--accent); box-shadow:0 0 12px var(--accent)}
+
+/* Hero */
+.eyebrow{margin:0 0 16px; font-size:12.5px; font-weight:700; letter-spacing:.22em; text-transform:uppercase; color:var(--accent)}
+h1{margin:0; font-size:clamp(2.4rem,6.5vw,4rem); line-height:1.04; letter-spacing:-.035em; font-weight:800}
+h1 .grad{background:linear-gradient(92deg,var(--accent) 0%,var(--accent-2) 55%,var(--accent-3) 100%);
+  -webkit-background-clip:text; background-clip:text; color:transparent}
+.lede{margin:20px 0 0; max-width:38rem; font-size:clamp(1.02rem,2.4vw,1.16rem); color:var(--muted)}
+.lede strong{color:var(--ink); font-weight:650}
+
+/* Glass panel with gradient border */
+.panel{position:relative; margin-top:40px; padding:clamp(20px,4vw,34px); border-radius:calc(var(--radius) + 6px);
+  background:linear-gradient(180deg,var(--glass-2),var(--glass));
+  border:1px solid transparent;
+  background-clip:padding-box; box-shadow:var(--shadow);
+  backdrop-filter:blur(22px) saturate(150%); -webkit-backdrop-filter:blur(22px) saturate(150%)}
+.panel::before{content:""; position:absolute; inset:-1px; border-radius:inherit; padding:1px; pointer-events:none;
+  background:linear-gradient(160deg,rgba(34,211,238,.55),rgba(255,255,255,.12) 34%,rgba(59,130,246,.4) 100%);
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+  -webkit-mask-composite:xor; mask-composite:exclude}
+label{display:block; font-size:13px; font-weight:700; letter-spacing:.14em; text-transform:uppercase; color:#c9f6ff; margin-bottom:12px}
+.row{display:flex; gap:12px; flex-wrap:wrap}
+input{flex:1 1 260px; min-width:0; font:inherit; font-size:17px; font-weight:650; letter-spacing:.01em;
+  color:var(--ink); background:rgba(3,6,12,.55); border:1px solid var(--line); border-radius:14px;
+  padding:15px 17px; outline:none; transition:border-color .25s var(--ease),box-shadow .25s var(--ease),background .25s var(--ease)}
+input::placeholder{color:var(--faint); font-weight:500}
+input:hover{border-color:rgba(255,255,255,.22)}
+input:focus-visible{border-color:var(--accent); background:rgba(3,6,12,.75);
+  box-shadow:0 0 0 4px rgba(34,211,238,.18),0 0 28px rgba(34,211,238,.14)}
+.hint{margin:12px 2px 0; font-size:13.5px; color:var(--faint)}
+.hint b{color:var(--muted); font-weight:650}
+
+button{position:relative; overflow:hidden; font:inherit; font-size:16px; font-weight:750; letter-spacing:-.01em;
+  color:#04121c; border:0; border-radius:14px; padding:15px 26px; cursor:pointer; flex:none;
+  background:linear-gradient(120deg,var(--accent),var(--accent-2));
+  box-shadow:0 12px 32px rgba(59,130,246,.38), inset 0 1px 0 rgba(255,255,255,.55);
+  transition:transform .25s var(--ease),box-shadow .25s var(--ease),filter .25s var(--ease)}
+button::after{content:""; position:absolute; inset:0; transform:translateX(-130%) skewX(-18deg);
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.5),transparent); transition:transform .7s var(--ease)}
+button:hover{transform:translateY(-2px); filter:brightness(1.06); box-shadow:0 18px 40px rgba(59,130,246,.45), inset 0 1px 0 rgba(255,255,255,.55)}
+button:hover::after{transform:translateX(130%) skewX(-18deg)}
+button:active{transform:translateY(0) scale(.985)}
+button:focus-visible{outline:none; box-shadow:0 0 0 4px rgba(34,211,238,.35),0 12px 32px rgba(59,130,246,.38)}
+
+/* Preview cards (classes emitted by check()) */
+.sizes{display:flex; gap:18px; flex-wrap:wrap; align-items:flex-start; margin-top:30px}
+.card{max-width:100%; padding:16px; border-radius:var(--radius);
+  background:linear-gradient(180deg,rgba(255,255,255,.06),rgba(255,255,255,.028));
+  border:1px solid var(--line);
+  box-shadow:0 14px 36px rgba(0,0,0,.42), inset 0 1px 0 rgba(255,255,255,.08);
+  backdrop-filter:blur(16px); -webkit-backdrop-filter:blur(16px);
+  transition:transform .35s var(--ease),border-color .35s var(--ease),box-shadow .35s var(--ease)}
+.card:hover{transform:translateY(-5px); border-color:rgba(34,211,238,.4);
+  box-shadow:0 24px 48px rgba(0,0,0,.5),0 0 0 1px rgba(34,211,238,.12), inset 0 1px 0 rgba(255,255,255,.1)}
+.thumb{max-width:100%; display:flex; align-items:center; justify-content:center; text-align:center;
+  font-weight:850; letter-spacing:-.01em; line-height:1.12; color:#fff; overflow:hidden; overflow-wrap:anywhere;
+  border-radius:12px; padding:6px; box-sizing:border-box;
+  background:linear-gradient(135deg,#0369a1 0%,#1d4ed8 52%,#0ea5e9 115%);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.35), inset 0 0 0 1px rgba(255,255,255,.16), 0 10px 26px rgba(14,116,233,.3);
+  text-shadow:0 2px 14px rgba(2,20,40,.55)}
+.card p{margin:13px 2px 0; font-size:13px; font-weight:600; letter-spacing:.05em; text-transform:uppercase; color:var(--faint)}
+
+.verdict{margin:28px 0 0; padding:17px 20px; border-radius:16px; font-size:16.5px; font-weight:600; line-height:1.55;
+  color:#e6f7ff; background:rgba(34,211,238,.08); border:1px solid rgba(34,211,238,.28);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.08)}
+.verdict:empty{display:none}
+
+.tips{display:grid; grid-template-columns:repeat(3,1fr); gap:16px; margin-top:26px}
+.tip{padding:20px; border-radius:var(--radius); background:var(--glass); border:1px solid var(--line);
+  backdrop-filter:blur(16px); -webkit-backdrop-filter:blur(16px);
+  transition:transform .35s var(--ease),border-color .35s var(--ease)}
+.tip:hover{transform:translateY(-4px); border-color:rgba(255,255,255,.22)}
+.tip h2{margin:0 0 7px; font-size:15.5px; letter-spacing:-.015em}
+.tip p{margin:0; font-size:14px; color:var(--muted)}
+
+footer{margin-top:52px; padding-top:24px; border-top:1px solid var(--line);
+  display:flex; justify-content:space-between; gap:14px; flex-wrap:wrap; font-size:13.5px; color:var(--faint)}
+footer a{color:var(--muted); text-decoration:none; font-weight:600}
+footer a:hover{color:var(--accent)}
+footer a:focus-visible{outline:2px solid var(--accent); outline-offset:3px; border-radius:4px}
+
+@media (max-width:680px){
+  .wrap{padding:22px 16px 44px}
+  .brand{margin-bottom:40px}
+  .pill{display:none}
+  .row{flex-direction:column}
+  button{width:100%}
+  .tips{grid-template-columns:1fr}
+  .sizes{gap:14px}
+}
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  *,*::before,*::after{transition:none !important; animation:none !important}
+  button:hover,.card:hover,.tip:hover{transform:none}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="brand">
+    <a href="https://github.com/MisterYuvrajPathak/thumbnail-text-checker" aria-label="Thumbnail Text Checker on GitHub">
+      <span class="mark" aria-hidden="true">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="3.5" stroke="#04121c" stroke-width="2.2"/><path d="M7 10.2h10M7 14h6" stroke="#04121c" stroke-width="2.2" stroke-linecap="round"/></svg>
+      </span>
+      <span>Thumbnail Text Checker<small>by Yuvraj Pathak</small></span>
+    </a>
+    <span class="pill"><i aria-hidden="true"></i>Free · No signup · Runs in your browser</span>
+  </header>
+
+  <main>
+    <p class="eyebrow">Creator tool</p>
+    <h1>Will your thumbnail text <span class="grad">survive small size?</span></h1>
+    <p class="lede">Most viewers see your thumbnail tiny in a feed. Type your thumbnail text and see it at <strong>real feed sizes</strong> — if you cannot read it here, they cannot either.</p>
+
+    <section class="panel" aria-labelledby="checker-label">
+      <label id="checker-label" for="t">Your thumbnail text</label>
+      <div class="row">
+        <input id="t" value="YE SETTING BAND KARO!" maxlength="60" autocomplete="off" spellcheck="false" placeholder="Type 2–4 big words…" aria-describedby="checker-hint">
+        <button type="button" onclick="check()">Check readability</button>
+      </div>
+      <p class="hint" id="checker-hint">Aim for <b>2–4 big words</b>. The title can carry the rest. Preview updates as you type.</p>
+
+      <div class="sizes" id="out" aria-label="Thumbnail previews at real feed sizes"></div>
+      <p class="verdict" id="v" role="status" aria-live="polite"></p>
+    </section>
+
+    <section class="tips" aria-label="Thumbnail text tips">
+      <article class="tip"><h2>Judged in under a second</h2><p>Thumbnails compete at sizes as small as 120×68 px in a sidebar. First glance decides the click.</p></article>
+      <article class="tip"><h2>Big beats clever</h2><p>Long text that looks fine full-screen turns into unreadable mush in the feed. Cut words, grow letters.</p></article>
+      <article class="tip"><h2>Check the tiny one</h2><p>If the 64×36 worst case is still readable, every real placement will be too. That is the whole test.</p></article>
+    </section>
+  </main>
+
+  <footer>
+    <span>Built by <a href="https://github.com/MisterYuvrajPathak">Yuvraj Pathak</a> — independent freelance developer (UI/UX, web tools, AI products).</span>
+    <span>MIT licensed · <a href="https://instagram.com/yuvrajpathak.tech">@yuvrajpathak.tech</a></span>
+  </footer>
+</div>
+
 <script>
 const sizes=[[320,180,'Desktop feed'],[168,94,'Mobile feed'],[120,68,'Sidebar / suggested'],[64,36,'Tiny — worst case']];
 function check(){const text=document.getElementById('t').value.trim()||'YOUR TEXT';
@@ -16,4 +205,7 @@ return `<div class="card"><div class="thumb" style="width:${w}px;height:${h}px;f
 const words=text.split(/\s+/).length;
 document.getElementById('v').textContent=words<=4?'✅ Good: '+words+' words. Short text survives small sizes.':'⚠️ '+words+' words is a lot. Aim for 2–4 big words — the title can carry the rest.';}
 check();
-</script></main></body></html>
+document.getElementById('t').addEventListener('input',check);
+</script>
+</body>
+</html>
